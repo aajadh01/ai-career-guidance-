@@ -20,8 +20,6 @@ import '../features/challenges/screens/challenges_screen.dart';
 import '../features/challenges/screens/challenge_detail_screen.dart';
 import '../features/resources/screens/resources_screen.dart';
 import '../features/reassessment/screens/reassessment_screen.dart';
-import '../shared/models/assessment_result_model.dart';
-import '../shared/models/challenge_model.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 final GlobalKey<NavigatorState> _homeNavigatorKey = GlobalKey<NavigatorState>();
@@ -59,11 +57,12 @@ final appRouter = GoRouter(
       builder: (context, state) => const AssessmentScreen(),
     ),
     GoRoute(
+      path: '/assessment-result',
+      builder: (context, state) => const AssessmentResultScreen(),
+    ),
+    GoRoute(
       path: '/assessment/result',
-      builder: (context, state) {
-        final result = state.extra as AssessmentResultModel?;
-        return AssessmentResultScreen(result: result);
-      },
+      builder: (context, state) => const AssessmentResultScreen(),
     ),
 
     // Stateful Nested Bottom Navigation Shell
@@ -153,8 +152,7 @@ final appRouter = GoRouter(
       path: '/challenges/:id',
       builder: (context, state) {
         final id = state.pathParameters['id'] ?? '';
-        final ch = state.extra as ChallengeModel?;
-        return ChallengeDetailScreen(challengeId: id, challenge: ch);
+        return ChallengeDetailScreen(challengeId: id);
       },
     ),
     GoRoute(

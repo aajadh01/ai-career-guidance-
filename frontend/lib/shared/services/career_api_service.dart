@@ -103,6 +103,11 @@ class CareerApiService {
     return res.data['data'];
   }
 
+  Future<RoadmapModel> toggleRoadmapTask(String taskId) async {
+    await _client.put(ApiEndpoints.roadmapTask(taskId), data: {'completed': true});
+    return await getRoadmap();
+  }
+
   // RESOURCES
   Future<List<ResourceModel>> getResources({String? type, String? difficulty, String? category, String? search}) async {
     final res = await _client.get(ApiEndpoints.resources, queryParameters: {
@@ -129,9 +134,9 @@ class CareerApiService {
 
   Future<ChallengeSubmissionResult> submitChallenge(
     String challengeId,
-    String submissionContent,
-    List<Map<String, String>> structuredAnswers,
-  ) async {
+    String submissionContent, [
+    List<Map<String, String>> structuredAnswers = const [],
+  ]) async {
     final res = await _client.post(
       ApiEndpoints.challengeSubmit(challengeId),
       data: {
@@ -146,6 +151,16 @@ class CareerApiService {
   Future<Map<String, dynamic>> chatWithMentor(String message) async {
     final res = await _client.post(ApiEndpoints.mentorChat, data: {'message': message});
     return res.data['data'];
+  }
+
+  Future<ChatMessageModel> sendMentorMessage(String message) async {
+    final res = await chatWithMentor(message);
+    return ChatMessageModel(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      role: 'assistant',
+      content: res['reply'] ?? res['message'] ?? 'I am here to help you!',
+      createdAt: DateTime.now(),
+    );
   }
 
   Future<List<ChatMessageModel>> getMentorHistory() async {

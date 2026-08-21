@@ -7,6 +7,8 @@ import '../models/assessment_result_model.dart';
 import '../models/roadmap_model.dart';
 import '../models/challenge_model.dart';
 import '../models/resource_model.dart';
+import '../models/question_model.dart';
+import '../models/chat_message_model.dart';
 import 'career_api_service.dart';
 
 String extractErrorMessage(dynamic e) {
@@ -167,14 +169,134 @@ final careerDetailProvider = FutureProvider.family<CareerModel, String>((ref, id
   return await api.getCareerDetail(id);
 });
 
+final questionsProvider = FutureProvider<List<QuestionModel>>((ref) async {
+  final api = ref.watch(apiServiceProvider);
+  return await api.getQuestions();
+});
+
 final activeRoadmapProvider = FutureProvider<RoadmapModel>((ref) async {
   final api = ref.watch(apiServiceProvider);
   return await api.getRoadmap();
 });
 
-final assessmentResultProvider = FutureProvider<AssessmentResultModel?>((ref) async {
+class RoadmapNotifier extends StateNotifier<AsyncValue<RoadmapModel?>> {
+  final CareerApiService _api;
+
+  RoadmapNotifier(this._api) : super(const AsyncValue.loading()) {
+    fetchRoadmap();
+  }
+
+  Future<void> fetchRoadmap() async {
+    state = const AsyncValue.loading();
+    try {
+      final rm = await _api.getRoadmap();
+      state = AsyncValue.data(rm);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> generateRoadmap([String? careerId]) async {
+    state = const AsyncValue.loading();
+    try {
+      final rm = await _api.generateRoadmap(careerId ?? 'web-dev-001');
+      state = AsyncValue.data(rm);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> toggleTask(String taskId) async {
+    try {
+      final updated = await _api.toggleRoadmapTask(taskId);
+      state = AsyncValue.data(updated);
+    } catch (_) {}
+  }
+}
+
+final roadmapProvider = StateNotifierProvider<RoadmapNotifier, AsyncValue<RoadmapModel?>>((ref) {
   final api = ref.watch(apiServiceProvider);
-  return await api.getAssessmentResult();
+  return RoadmapNotifier(api);
+});
+
+class MentorChatNotifier extends StateNotifier<AsyncValue<List<ChatMessageModel>>> {
+  final CareerApiService _api;
+
+  MentorChatNotifier(this._api) : super(const AsyncValue.loading()) {
+    fetchHistory();
+  }
+
+  Future<void> fetchHistory() async {
+    try {
+      final history = await _api.getMentorHistory();
+      state = AsyncValue.data(history);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> sendMessage(String text) async {
+    final current = state.value ?? [];
+    final tempUserMsg = ChatMessageModel(
+      id: 'temp-${DateTime.now().millisecondsSinceEpoch}',
+      role: 'user',
+      content: text,
+      createdAt: DateTime.now(),
+    );
+    state = AsyncValue.data([...current, tempUserMsg]);
+
+    try {
+      final reply = await _api.sendMentorMessage(text);
+      state = AsyncValue.data([...current, tempUserMsg, reply]);
+    } catch (e) {
+      final errorMsg = ChatMessageModel(
+        id: 'err-${DateTime.now().millisecondsSinceEpoch}',
+        role: 'model',
+        content: 'Sorry, I could not process your query right now. Please try again.',
+        createdAt: DateTime.now(),
+      );
+      state = AsyncValue.data([...current, tempUserMsg, errorMsg]);
+    }
+  }
+}
+
+final mentorChatProvider = StateNotifierProvider<MentorChatNotifier, AsyncValue<List<ChatMessageModel>>>((ref) {
+  final api = ref.watch(apiServiceProvider);
+  return MentorChatNotifier(api);
+});
+
+class AssessmentResultNotifier extends StateNotifier<AsyncValue<AssessmentResultModel?>> {
+  final CareerApiService _api;
+
+  AssessmentResultNotifier(this._api) : super(const AsyncValue.loading()) {
+    fetchResult();
+  }
+
+  Future<void> fetchResult() async {
+    try {
+      final res = await _api.getAssessmentResult();
+      state = AsyncValue.data(res);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<AssessmentResultModel?> submitAssessment(List<Map<String, dynamic>> answers) async {
+    state = const AsyncValue.loading();
+    try {
+      final res = await _api.submitAssessment(answers);
+      state = AsyncValue.data(res);
+      return res;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return null;
+    }
+  }
+}
+
+final assessmentResultProvider = StateNotifierProvider<AssessmentResultNotifier, AsyncValue<AssessmentResultModel?>>((ref) {
+  final api = ref.watch(apiServiceProvider);
+  return AssessmentResultNotifier(api);
 });
 
 final progressStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
@@ -182,9 +304,30 @@ final progressStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   return await api.getProgress();
 });
 
-final challengesProvider = FutureProvider<List<ChallengeModel>>((ref) async {
+class ChallengesNotifier extends StateNotifier<AsyncValue<List<ChallengeModel>>> {
+  final CareerApiService _api;
+
+  ChallengesNotifier(this._api) : super(const AsyncValue.loading()) {
+    fetchChallenges();
+  }
+
+  Future<void> fetchChallenges() async {
+    try {
+      final list = await _api.getChallenges();
+      state = AsyncValue.data(list);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<dynamic> submitChallenge(String challengeId, dynamic solution) async {
+    return await _api.submitChallenge(challengeId, solution);
+  }
+}
+
+final challengesProvider = StateNotifierProvider<ChallengesNotifier, AsyncValue<List<ChallengeModel>>>((ref) {
   final api = ref.watch(apiServiceProvider);
-  return await api.getChallenges();
+  return ChallengesNotifier(api);
 });
 
 final resourcesProvider = FutureProvider<List<ResourceModel>>((ref) async {

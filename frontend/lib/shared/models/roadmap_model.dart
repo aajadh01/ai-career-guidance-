@@ -13,6 +13,9 @@ class RoadmapModel {
     this.phases = const [],
   });
 
+  String get careerName => targetRole;
+  double get progressPercentage => overallProgress.toDouble();
+
   factory RoadmapModel.fromJson(Map<String, dynamic> json) {
     return RoadmapModel(
       id: json['_id'] ?? json['id'] ?? '',
@@ -78,6 +81,8 @@ class RoadmapTaskModel {
     this.estimatedHours = 10,
     this.completed = false,
   });
+
+  bool get isCompleted => completed;
 
   factory RoadmapTaskModel.fromJson(Map<String, dynamic> json) {
     return RoadmapTaskModel(

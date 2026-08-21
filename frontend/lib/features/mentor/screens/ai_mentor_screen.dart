@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../shared/models/chat_message_model.dart';
+import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/error_state_view.dart';
 import '../../../shared/services/providers.dart';
 
 class AiMentorScreen extends ConsumerStatefulWidget {
@@ -12,156 +13,72 @@ class AiMentorScreen extends ConsumerStatefulWidget {
 }
 
 class _AiMentorScreenState extends ConsumerState<AiMentorScreen> {
-  final _messageController = TextEditingController();
-  final ScrollController _scrollController = ScrollController();
-  final List<ChatMessageModel> _messages = [];
-  bool _isLoadingHistory = true;
+  final _textController = TextEditingController();
+  final _scrollController = ScrollController();
   bool _isSending = false;
 
-  final List<String> _suggestedPrompts = [
+  final List<String> _quickSuggestions = const [
+    'Explain HTML tags',
     'What should I learn next?',
-    'Why is statistics important for data science?',
-    'Give me a Python coding practice challenge',
-    'Am I ready for a junior developer internship?',
-    'Help me plan my study schedule this week',
+    'How do I build a portfolio?',
+    'Tips for UI/UX Design',
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _loadHistory();
-  }
-
-  Future<void> _loadHistory() async {
-    setState(() => _isLoadingHistory = true);
-    try {
-      final history = await ref.read(apiServiceProvider).getMentorHistory();
-      if (mounted) {
-        setState(() {
-          _messages.addAll(history);
-          _isLoadingHistory = false;
-        });
-        _scrollToBottom();
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isLoadingHistory = false);
-      }
-    }
-
-    if (_messages.isEmpty) {
-      _messages.add(
-        ChatMessageModel(
-          id: 'welcome',
-          role: 'assistant',
-          content: "Hello! I'm your AI Career Mentor. I've analyzed your Career DNA, skill profile, and roadmap progress. How can I guide your learning and preparation today?",
-          createdAt: DateTime.now(),
-        ),
-      );
-    }
-  }
-
-  void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
-  }
-
-  Future<void> _sendMessage(String text) async {
-    final cleanText = text.trim();
-    if (cleanText.isEmpty || _isSending) return;
-
-    _messageController.clear();
-    final userMsg = ChatMessageModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      role: 'user',
-      content: cleanText,
-      createdAt: DateTime.now(),
-    );
-
-    setState(() {
-      _messages.add(userMsg);
-      _isSending = true;
-    });
-    _scrollToBottom();
-
-    try {
-      final res = await ref.read(apiServiceProvider).chatWithMentor(cleanText);
-      final replyText = res['reply'] ?? 'Keep progressing through your roadmap milestones!';
-      final assistantMsg = ChatMessageModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        role: 'assistant',
-        content: replyText,
-        createdAt: DateTime.now(),
-      );
-
-      if (mounted) {
-        setState(() {
-          _messages.add(assistantMsg);
-          _isSending = false;
-        });
-        _scrollToBottom();
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isSending = false;
-          _messages.add(
-            ChatMessageModel(
-              id: 'err',
-              role: 'assistant',
-              content: "I ran into a temporary connection issue. Please check your network and try again.",
-              createdAt: DateTime.now(),
-            ),
-          );
-        });
-        _scrollToBottom();
-      }
-    }
-  }
-
-  @override
   void dispose() {
-    _messageController.dispose();
+    _textController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
+  void _scrollToBottom() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent + 80,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  Future<void> _sendMessage(String text) async {
+    if (text.trim().isEmpty) return;
+    _textController.clear();
+    setState(() => _isSending = true);
+
+    await ref.read(mentorChatProvider.notifier).sendMessage(text.trim());
+    setState(() => _isSending = false);
+    _scrollToBottom();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final messagesAsync = ref.watch(mentorChatProvider);
+    final user = ref.watch(authProvider).user;
+    final userName = user?.name ?? 'Anmol';
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 0.5,
+        elevation: 0,
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                gradient: AppColors.primaryGradient,
                 shape: BoxShape.circle,
+                gradient: AppColors.primaryGradient,
               ),
-              child: const Icon(Icons.smart_toy, color: Colors.white, size: 20),
+              child: const Icon(Icons.psychology_rounded, color: Colors.white, size: 22),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
-                Text(
-                  'AI Career Mentor',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                ),
-                Text(
-                  'Evidence-based career coaching',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.success),
-                ),
+                Text('AI Mentor', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                Text('Always active • Powered by Gemini 2.5', style: TextStyle(fontSize: 11, color: AppColors.success, fontWeight: FontWeight.bold)),
               ],
             ),
           ],
@@ -169,124 +86,92 @@ class _AiMentorScreenState extends ConsumerState<AiMentorScreen> {
       ),
       body: Column(
         children: [
-          // Suggested Prompts Carousel
-          Container(
-            height: 48,
-            margin: const EdgeInsets.symmetric(vertical: 8),
+          // Chat messages
+          Expanded(
+            child: messagesAsync.when(
+              data: (messages) {
+                return ListView(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  children: [
+                    // Initial Welcome Bubble (Screen 13 Reference)
+                    _buildMessageBubble(
+                      isUser: false,
+                      text: "Hi $userName! 👋 I'm your AI Mentor. Ask me anything about coding, web development, or your career roadmap.",
+                      timestamp: 'Just now',
+                    ),
+
+                    ...messages.map((msg) {
+                      return _buildMessageBubble(
+                        isUser: msg.isUser,
+                        text: msg.message,
+                        timestamp: msg.timeDisplay,
+                      );
+                    }),
+
+                    if (_isSending) ...[
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: LoadingIndicator(message: 'AI Mentor is thinking...'),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
+              loading: () => const LoadingIndicator(message: 'Connecting to AI Mentor...'),
+              error: (err, _) => ErrorStateView(
+                message: 'Error: $err',
+                onRetry: () => ref.invalidate(mentorChatProvider),
+              ),
+            ),
+          ),
+
+          // Quick Suggestion Chips (Screen 13 Reference)
+          SizedBox(
+            height: 40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _suggestedPrompts.length,
+              itemCount: _quickSuggestions.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
-                final prompt = _suggestedPrompts[index];
+                final suggestion = _quickSuggestions[index];
                 return ActionChip(
-                  label: Text(prompt, style: const TextStyle(fontSize: 12, color: AppColors.primaryDark)),
+                  label: Text(suggestion, style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600)),
                   backgroundColor: AppColors.accentLight,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppColors.cardBorder),
-                  ),
-                  onPressed: () => _sendMessage(prompt),
+                  side: const BorderSide(color: AppColors.cardBorder),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  onPressed: () => _sendMessage(suggestion),
                 );
               },
             ),
           ),
-
-          // Messages List
-          Expanded(
-            child: _isLoadingHistory
-                ? const Center(child: CircularProgressIndicator())
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) {
-                      final msg = _messages[index];
-                      final isUser = msg.role == 'user';
-
-                      return Align(
-                        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.78,
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: isUser ? AppColors.primary : Colors.white,
-                            borderRadius: BorderRadius.only(
-                              topLeft: const Radius.circular(18),
-                              topRight: const Radius.circular(18),
-                              bottomLeft: Radius.circular(isUser ? 18 : 4),
-                              bottomRight: Radius.circular(isUser ? 4 : 18),
-                            ),
-                            border: isUser ? null : Border.all(color: AppColors.cardBorder),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            msg.content,
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              color: isUser ? Colors.white : AppColors.textPrimary,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-
-          if (_isSending) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: Row(
-                children: const [
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
-                  ),
-                  SizedBox(width: 8),
-                  Text('AI Mentor is thinking...', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                ],
-              ),
-            ),
-          ],
+          const SizedBox(height: 8),
 
           // Input Bar
           Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: const BoxDecoration(
               color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.accent.withValues(alpha: 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, -4),
-                ),
-              ],
+              border: Border(top: BorderSide(color: AppColors.cardBorder)),
             ),
             child: SafeArea(
               child: Row(
                 children: [
                   Expanded(
                     child: TextField(
-                      controller: _messageController,
-                      textCapitalization: TextCapitalization.sentences,
+                      controller: _textController,
                       decoration: InputDecoration(
-                        hintText: 'Ask mentor for guidance or concepts...',
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                        hintText: 'Ask anything...',
+                        filled: true,
+                        fillColor: AppColors.surfaceLight,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: BorderSide.none,
                         ),
                       ),
                       onSubmitted: _sendMessage,
@@ -300,7 +185,7 @@ class _AiMentorScreenState extends ConsumerState<AiMentorScreen> {
                     ),
                     child: IconButton(
                       icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
-                      onPressed: () => _sendMessage(_messageController.text),
+                      onPressed: () => _sendMessage(_textController.text),
                     ),
                   ),
                 ],
@@ -308,6 +193,40 @@ class _AiMentorScreenState extends ConsumerState<AiMentorScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMessageBubble({required bool isUser, required String text, required String timestamp}) {
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        constraints: const BoxConstraints(maxWidth: 290),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppColors.primary : Colors.white,
+          borderRadius: BorderRadius.circular(18).copyWith(
+            bottomRight: isUser ? const Radius.circular(0) : const Radius.circular(18),
+            bottomLeft: !isUser ? const Radius.circular(0) : const Radius.circular(18),
+          ),
+          border: isUser ? null : Border.all(color: AppColors.cardBorder),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: isUser ? Colors.white : AppColors.textPrimary,
+            fontSize: 13.5,
+            height: 1.35,
+          ),
+        ),
       ),
     );
   }

@@ -1,183 +1,233 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/error_state_view.dart';
 import '../../../shared/services/providers.dart';
 
-class ResourcesScreen extends ConsumerWidget {
+class ResourcesScreen extends ConsumerStatefulWidget {
   const ResourcesScreen({super.key});
 
-  final List<String> _types = const [
-    'All',
-    'Courses',
-    'Videos',
-    'Books',
-    'Practice',
-    'Projects',
-  ];
+  @override
+  ConsumerState<ResourcesScreen> createState() => _ResourcesScreenState();
+}
+
+class _ResourcesScreenState extends ConsumerState<ResourcesScreen> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selectedType = ref.watch(resourceTypeFilterProvider);
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final resourcesAsync = ref.watch(resourcesProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.white,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary, size: 20),
+          onPressed: () => context.pop(),
+        ),
         title: const Text(
-          'Learning Resources',
+          'Learning & Projects',
           style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
         ),
-        centerTitle: false,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Filter Pills
-            SizedBox(
-              height: 38,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _types.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final type = _types[index];
-                  final isSelected = selectedType == type;
-                  return ChoiceChip(
-                    label: Text(type),
-                    selected: isSelected,
-                    selectedColor: AppColors.primary,
-                    backgroundColor: Colors.white,
-                    labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : AppColors.textPrimary,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      fontSize: 12.5,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder),
-                    ),
-                    onSelected: (_) {
-                      ref.read(resourceTypeFilterProvider.notifier).state = type;
-                    },
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Resources List
-            Expanded(
-              child: resourcesAsync.when(
-                data: (resources) {
-                  if (resources.isEmpty) {
-                    return const Center(child: Text('No resources found for this category.'));
-                  }
-                  return ListView.separated(
-                    itemCount: resources.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final res = resources[index];
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.accentLight,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      res.type.toUpperCase(),
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.surfaceLight,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      res.difficulty,
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.star, size: 16, color: AppColors.warning),
-                                      const SizedBox(width: 4),
-                                      Text('${res.rating}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                res.title,
-                                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                res.description,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Provider: ${res.provider}',
-                                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: res.isFree ? AppColors.successLight : AppColors.accentLight,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      res.isFree ? 'FREE' : 'PAID',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        color: res.isFree ? AppColors.success : AppColors.primary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-                loading: () => const LoadingIndicator(message: 'Loading learning resources...'),
-                error: (err, _) => ErrorStateView(
-                  message: 'Error loading resources: $err',
-                  onRetry: () => ref.invalidate(resourcesProvider),
-                ),
-              ),
-            ),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: AppColors.primary,
+          unselectedLabelColor: AppColors.textSecondary,
+          indicatorColor: AppColors.primary,
+          indicatorWeight: 3,
+          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          tabs: const [
+            Tab(text: 'Learning'),
+            Tab(text: 'Projects'),
+            Tab(text: 'Challenges'),
           ],
         ),
       ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildLearningTab(), // Tab 1
+          _buildProjectsTab(), // Tab 2
+          _buildChallengesTab(), // Tab 3
+        ],
+      ),
+    );
+  }
+
+  // Tab 1: Learning
+  Widget _buildLearningTab() {
+    final courses = [
+      {'title': 'HTML Basics', 'progress': 0.60, 'icon': Icons.code_rounded, 'color': const Color(0xFF6366F1)},
+      {'title': 'CSS Fundamentals', 'progress': 0.45, 'icon': Icons.brush_rounded, 'color': const Color(0xFF3B82F6)},
+      {'title': 'JavaScript Basics', 'progress': 0.30, 'icon': Icons.javascript_rounded, 'color': const Color(0xFFF59E0B)},
+      {'title': 'Responsive Design', 'progress': 0.20, 'icon': Icons.devices_rounded, 'color': const Color(0xFF10B981)},
+      {'title': 'Project: School Sports Website', 'progress': 0.10, 'icon': Icons.sports_volleyball_rounded, 'color': const Color(0xFFEC4899)},
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        ...courses.map((c) {
+          final p = c['progress'] as double;
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: (c['color'] as Color).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(c['icon'] as IconData, color: c['color'] as Color, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        c['title'] as String,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                      ),
+                    ),
+                    Text(
+                      '${(p * 100).toInt()}%',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.primary),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: p,
+                    backgroundColor: AppColors.surfaceLight,
+                    valueColor: AlwaysStoppedAnimation<Color>(c['color'] as Color),
+                    minHeight: 6,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  // Tab 2: Projects
+  Widget _buildProjectsTab() {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        _buildProjectCard(
+          title: 'School Sports Event Portal',
+          tech: 'HTML5 • CSS3 • Responsive',
+          desc: 'Build a sports tournament website with live scoreboards and schedules.',
+          progress: 0.10,
+        ),
+        const SizedBox(height: 12),
+        _buildProjectCard(
+          title: 'Personal Portfolio Showcase',
+          tech: 'Web • Design • UI/UX',
+          desc: 'Create an interactive portfolio presenting your projects and bio.',
+          progress: 0.0,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProjectCard({required String title, required String tech, required String desc, required double progress}) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+          const SizedBox(height: 4),
+          Text(tech, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
+          const SizedBox(height: 8),
+          Text(desc, style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Progress: ${(progress * 100).toInt()}%', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                ),
+                onPressed: () {},
+                child: const Text('Continue', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Tab 3: Challenges
+  Widget _buildChallengesTab() {
+    final challengesAsync = ref.watch(challengesProvider);
+    return challengesAsync.when(
+      data: (challenges) {
+        return ListView.builder(
+          padding: const EdgeInsets.all(20),
+          itemCount: challenges.length,
+          itemBuilder: (context, index) {
+            final ch = challenges[index];
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(ch.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                subtitle: Text(ch.careerName, style: const TextStyle(fontSize: 12, color: AppColors.primary)),
+                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textMuted),
+                onTap: () => context.push('/challenges/${ch.id}'),
+              ),
+            );
+          },
+        );
+      },
+      loading: () => const LoadingIndicator(message: 'Loading practical challenges...'),
+      error: (err, _) => ErrorStateView(message: 'Error: $err', onRetry: () => ref.invalidate(challengesProvider)),
     );
   }
 }

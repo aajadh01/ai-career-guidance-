@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/custom_text_field.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../shared/services/providers.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -15,92 +14,55 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  int _currentStep = 0;
-  bool _isSaving = false;
+  int _currentStep = 0; // 0 = Student Profile (Screen 2), 1 = Discover Yourself (Screen 3)
 
-  // Step 1: Personal
-  final _nameController = TextEditingController(text: 'Sandhya');
-  String _selectedAgeRange = '18-22';
-  String _selectedEducationLevel = 'Undergraduate';
+  // Screen 2 Data (Student Profile)
+  final _nameController = TextEditingController(text: 'Anmol');
+  final _classController = TextEditingController(text: '9th Standard');
+  final _schoolController = TextEditingController(text: 'ABC High School');
+  final _dobController = TextEditingController(text: '02 May 2010');
 
-  // Step 2: Academic
-  final _collegeController = TextEditingController(text: 'National Institute of Technology');
-  final _degreeController = TextEditingController(text: 'B.Tech / B.E.');
-  final _branchController = TextEditingController(text: 'Computer Science & Engineering');
-  String _selectedYear = '3rd Year';
-
-  // Step 3: Interests
-  final List<String> _availableInterests = [
-    'Technology', 'Design', 'Data', 'Artificial Intelligence',
-    'Business', 'Finance', 'Research', 'Cybersecurity',
-    'Cloud Computing', 'Product Management', 'Mobile Apps', 'Robotics'
-  ];
-  final Set<String> _selectedInterests = {'Technology', 'Data', 'Artificial Intelligence'};
-
-  // Step 4: Career Goals
-  final List<String> _availableGoals = [
-    'High Salary', 'Job Security', 'Creativity & Innovation',
-    'Entrepreneurship', 'Research & Academia', 'Social Impact',
-    'Remote Work', 'Team Leadership'
-  ];
-  final Set<String> _selectedGoals = {'High Salary', 'Creativity & Innovation', 'Remote Work'};
-
-  // Step 5: Existing Skills
-  final Map<String, int> _userSkills = {
-    'Python': 75,
-    'SQL': 70,
-    'Data Structures & Algorithms': 65,
-    'Machine Learning': 50,
-    'React / Next.js / Flutter': 60,
-    'Figma & Prototyping': 45,
-  };
-
-  // Step 6: Learning Preferences
-  final List<String> _availablePreferences = [
-    'Hands-on Projects', 'Video Tutorials', 'Interactive Practice',
-    'In-Depth Reading & Books', '1-on-1 AI Mentorship', 'Coding Quizzes'
-  ];
-  final Set<String> _selectedPreferences = {'Hands-on Projects', 'Interactive Practice', '1-on-1 AI Mentorship'};
+  // Screen 3 Data (Discover Yourself)
+  final Set<String> _selectedHobbies = {'Gaming', 'Volleyball'};
+  final Set<String> _selectedInterests = {'Making Websites', 'Technology'};
+  final Set<String> _selectedSubjects = {'Science', 'Computer Science'};
+  final Set<String> _selectedThingsLike = {'Photography', 'Coding'};
 
   @override
   void dispose() {
     _nameController.dispose();
-    _collegeController.dispose();
-    _degreeController.dispose();
-    _branchController.dispose();
+    _classController.dispose();
+    _schoolController.dispose();
+    _dobController.dispose();
     super.dispose();
   }
 
-  Future<void> _completeOnboarding() async {
-    setState(() => _isSaving = true);
-    final skillsList = _userSkills.entries.map((e) => {
-      'name': e.key,
-      'proficiency': e.value,
-      'category': 'Technical',
-    }).toList();
-
-    final data = {
+  Future<void> _handleComplete() async {
+    final payload = {
       'name': _nameController.text.trim(),
       'education': {
-        'ageRange': _selectedAgeRange,
-        'level': _selectedEducationLevel,
-        'college': _collegeController.text.trim(),
-        'degree': _degreeController.text.trim(),
-        'branch': _branchController.text.trim(),
-        'year': _selectedYear,
+        'class': _classController.text.trim(),
+        'school': _schoolController.text.trim(),
+        'dob': _dobController.text.trim(),
+        'college': _schoolController.text.trim(),
+        'degree': _classController.text.trim(),
+        'branch': 'Computer Science & Science',
+        'year': '2026',
       },
       'interests': _selectedInterests.toList(),
-      'goals': _selectedGoals.toList(),
-      'skills': skillsList,
-      'learningPreferences': _selectedPreferences.toList(),
+      'hobbies': _selectedHobbies.toList(),
+      'favoriteSubjects': _selectedSubjects.toList(),
+      'thingsLiked': _selectedThingsLike.toList(),
       'onboardingCompleted': true,
+      'skills': [
+        {'name': 'Problem Solving', 'proficiency': 80, 'category': 'Aptitude'},
+        {'name': 'HTML/CSS Basics', 'proficiency': 40, 'category': 'Technical'},
+        {'name': 'Logical Thinking', 'proficiency': 85, 'category': 'Aptitude'},
+      ],
     };
 
-    await ref.read(authProvider.notifier).updateUserProfile(data);
-    await ref.read(tokenStorageProvider).setOnboardingCompleted(true);
-
+    await ref.read(authProvider.notifier).updateUserProfile(payload);
     if (mounted) {
-      setState(() => _isSaving = false);
       context.go('/assessment');
     }
   }
@@ -112,424 +74,286 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary, size: 20),
+          onPressed: () {
+            if (_currentStep > 0) {
+              setState(() => _currentStep--);
+            } else {
+              context.pop();
+            }
+          },
+        ),
         title: Text(
-          'Step ${_currentStep + 1} of 6',
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: AppColors.primary,
-          ),
+          _currentStep == 0 ? 'Student Profile' : 'Discover Yourself',
+          style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
         ),
         centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(6),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: (_currentStep + 1) / 6,
-                backgroundColor: AppColors.accentLight,
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
-                minHeight: 6,
-              ),
-            ),
-          ),
-        ),
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: _buildStepContent(),
-                ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          child: _currentStep == 0 ? _buildScreen2StudentProfile() : _buildScreen3DiscoverYourself(),
+        ),
+      ),
+    );
+  }
+
+  // ==================== SCREEN 2: STUDENT PROFILE ====================
+  Widget _buildScreen2StudentProfile() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        // 100% Profile Complete indicator
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: const [
+            Text('100%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: const LinearProgressIndicator(
+            value: 1.0,
+            backgroundColor: AppColors.cardBorder,
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+            minHeight: 6,
+          ),
+        ),
+        const SizedBox(height: 2),
+        const Align(
+          alignment: Alignment.centerRight,
+          child: Text('Profile Complete', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+        ),
+        const SizedBox(height: 16),
+
+        // Character Avatar
+        Container(
+          width: 90,
+          height: 90,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: AppColors.primaryGradient,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.25),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  if (_currentStep > 0) ...[
-                    Expanded(
-                      flex: 1,
-                      child: SecondaryButton(
-                        text: 'Back',
-                        onPressed: () => setState(() => _currentStep--),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    flex: 2,
-                    child: PrimaryButton(
-                      text: _currentStep == 5 ? 'Finish & Start Assessment' : 'Continue',
-                      isLoading: _isSaving,
-                      onPressed: () {
-                        if (_currentStep < 5) {
-                          setState(() => _currentStep++);
-                        } else {
-                          _completeOnboarding();
-                        }
-                      },
-                    ),
-                  ),
-                ],
+            ],
+          ),
+          child: const Center(
+            child: Icon(Icons.face_rounded, size: 56, color: Colors.white),
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        // Inputs
+        CustomTextField(
+          label: 'Name',
+          hintText: 'Your Full Name',
+          prefixIcon: Icons.person_outline,
+          controller: _nameController,
+        ),
+        const SizedBox(height: 14),
+
+        CustomTextField(
+          label: 'Class / Grade',
+          hintText: 'e.g. 9th Standard, B.Tech 1st Year',
+          prefixIcon: Icons.school_outlined,
+          controller: _classController,
+        ),
+        const SizedBox(height: 14),
+
+        CustomTextField(
+          label: 'School / Institution',
+          hintText: 'e.g. ABC High School',
+          prefixIcon: Icons.account_balance_outlined,
+          controller: _schoolController,
+        ),
+        const SizedBox(height: 14),
+
+        CustomTextField(
+          label: 'Date of Birth',
+          hintText: 'DD Month YYYY',
+          prefixIcon: Icons.calendar_today_outlined,
+          controller: _dobController,
+        ),
+        const SizedBox(height: 32),
+
+        PrimaryButton(
+          text: 'Next',
+          onPressed: () => setState(() => _currentStep = 1),
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  // ==================== SCREEN 3: DISCOVER YOURSELF ====================
+  Widget _buildScreen3DiscoverYourself() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Tell us about yourself',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Select your favorite subjects, hobbies and interests to help AI match your natural passions.',
+          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 20),
+
+        // Card 1: Hobbies
+        _buildDiscoveryCard(
+          title: 'Hobbies',
+          icon: Icons.sports_esports_outlined,
+          iconColor: const Color(0xFF10B981),
+          bgColor: const Color(0xFFECFDF5),
+          options: ['Gaming', 'Volleyball', 'Cricket', 'Drawing', 'Music', 'Chess'],
+          selectedItems: _selectedHobbies,
+        ),
+        const SizedBox(height: 14),
+
+        // Card 2: Interested In
+        _buildDiscoveryCard(
+          title: 'Interested In',
+          icon: Icons.language_outlined,
+          iconColor: const Color(0xFF3B82F6),
+          bgColor: const Color(0xFFEFF6FF),
+          options: ['Making Websites', 'Robotics & AI', 'Mobile Apps', 'Cyber Security', 'Game Design'],
+          selectedItems: _selectedInterests,
+        ),
+        const SizedBox(height: 14),
+
+        // Card 3: Favorite Subject
+        _buildDiscoveryCard(
+          title: 'Favorite Subject',
+          icon: Icons.menu_book_outlined,
+          iconColor: const Color(0xFF059669),
+          bgColor: const Color(0xFFECFDF5),
+          options: ['Science', 'Mathematics', 'Computer Science', 'Physics', 'Economics'],
+          selectedItems: _selectedSubjects,
+        ),
+        const SizedBox(height: 14),
+
+        // Card 4: Things You Like
+        _buildDiscoveryCard(
+          title: 'Things You Like',
+          icon: Icons.favorite_outline,
+          iconColor: const Color(0xFFEC4899),
+          bgColor: const Color(0xFFFDF2F8),
+          options: ['Photography', 'Coding', 'Leading Teams', 'Problem Solving', 'Creativity'],
+          selectedItems: _selectedThingsLike,
+        ),
+        const SizedBox(height: 28),
+
+        // Student Character Banner
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.accentLight,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: const Icon(Icons.psychology, color: AppColors.primary, size: 28),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Text(
+                  'Great job! Next, we will measure your aptitude and problem-solving abilities.',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.primaryDark),
+                ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 28),
+
+        PrimaryButton(
+          text: 'Next',
+          onPressed: _handleComplete,
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildDiscoveryCard({
+    required String title,
+    required IconData icon,
+    required Color iconColor,
+    required Color bgColor,
+    required List<String> options,
+    required Set<String> selectedItems,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder),
       ),
-    );
-  }
-
-  Widget _buildStepContent() {
-    switch (_currentStep) {
-      case 0:
-        return _buildStep1Personal();
-      case 1:
-        return _buildStep2Academic();
-      case 2:
-        return _buildStep3Interests();
-      case 3:
-        return _buildStep4Goals();
-      case 4:
-        return _buildStep5Skills();
-      case 5:
-        return _buildStep6Preferences();
-      default:
-        return const SizedBox();
-    }
-  }
-
-  Widget _buildStep1Personal() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Personal Background',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Tell us a little bit about yourself to personalize recommendations.',
-          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 24),
-        CustomTextField(
-          controller: _nameController,
-          label: 'What should we call you?',
-          hint: 'Your Full Name',
-          prefixIcon: Icons.person_outline,
-        ),
-        const SizedBox(height: 20),
-        const Text('Age Range', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 10,
-          children: ['Under 18', '18-22', '23-26', '27+'].map((age) {
-            final isSelected = _selectedAgeRange == age;
-            return ChoiceChip(
-              label: Text(age),
-              selected: isSelected,
-              selectedColor: AppColors.primary,
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: isSelected ? Colors.white : AppColors.textPrimary,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(10)),
+                child: Icon(icon, size: 20, color: iconColor),
               ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder),
+              const SizedBox(width: 12),
+              Text(
+                title,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
               ),
-              onSelected: (_) => setState(() => _selectedAgeRange = age),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 24),
-        const Text('Education Level', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 10,
-          children: ['High School', 'Undergraduate', 'Postgraduate', 'Self-Taught / Bootcamp'].map((lvl) {
-            final isSelected = _selectedEducationLevel == lvl;
-            return ChoiceChip(
-              label: Text(lvl),
-              selected: isSelected,
-              selectedColor: AppColors.primary,
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: isSelected ? Colors.white : AppColors.textPrimary,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder),
-              ),
-              onSelected: (_) => setState(() => _selectedEducationLevel = lvl),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStep2Academic() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Academic Information',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Where and what are you currently studying?',
-          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 24),
-        CustomTextField(
-          controller: _collegeController,
-          label: 'College / University',
-          hint: 'e.g. Stanford University or NIT',
-          prefixIcon: Icons.school_outlined,
-        ),
-        const SizedBox(height: 16),
-        CustomTextField(
-          controller: _degreeController,
-          label: 'Degree',
-          hint: 'e.g. B.Tech, B.S., B.B.A.',
-          prefixIcon: Icons.workspace_premium_outlined,
-        ),
-        const SizedBox(height: 16),
-        CustomTextField(
-          controller: _branchController,
-          label: 'Major / Branch',
-          hint: 'e.g. Computer Science, Mechanical, Economics',
-          prefixIcon: Icons.account_tree_outlined,
-        ),
-        const SizedBox(height: 20),
-        const Text('Current Academic Year', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 10,
-          children: ['1st Year', '2nd Year', '3rd Year', 'Final Year', 'Graduated'].map((yr) {
-            final isSelected = _selectedYear == yr;
-            return ChoiceChip(
-              label: Text(yr),
-              selected: isSelected,
-              selectedColor: AppColors.primary,
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: isSelected ? Colors.white : AppColors.textPrimary,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder),
-              ),
-              onSelected: (_) => setState(() => _selectedYear = yr),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStep3Interests() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Field Interests',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Select the domains that spark your curiosity and passion (Select all that apply):',
-          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 20),
-        Wrap(
-          spacing: 10,
-          runSpacing: 12,
-          children: _availableInterests.map((interest) {
-            final isSelected = _selectedInterests.contains(interest);
-            return FilterChip(
-              label: Text(interest),
-              selected: isSelected,
-              selectedColor: AppColors.accentLight,
-              checkmarkColor: AppColors.primary,
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: isSelected ? AppColors.primary : AppColors.textPrimary,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder, width: isSelected ? 1.5 : 1),
-              ),
-              onSelected: (selected) {
-                setState(() {
-                  if (selected) {
-                    _selectedInterests.add(interest);
-                  } else {
-                    _selectedInterests.remove(interest);
-                  }
-                });
-              },
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStep4Goals() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Career Goals',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'What outcomes matter most in your future profession?',
-          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 20),
-        Wrap(
-          spacing: 10,
-          runSpacing: 12,
-          children: _availableGoals.map((goal) {
-            final isSelected = _selectedGoals.contains(goal);
-            return FilterChip(
-              label: Text(goal),
-              selected: isSelected,
-              selectedColor: AppColors.accentLight,
-              checkmarkColor: AppColors.primary,
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: isSelected ? AppColors.primary : AppColors.textPrimary,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder, width: isSelected ? 1.5 : 1),
-              ),
-              onSelected: (selected) {
-                setState(() {
-                  if (selected) {
-                    _selectedGoals.add(goal);
-                  } else {
-                    _selectedGoals.remove(goal);
-                  }
-                });
-              },
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStep5Skills() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Estimate Your Existing Skills',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Adjust the sliders to estimate your current proficiency in relevant areas (0-100%):',
-          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 20),
-        ..._userSkills.keys.map((skill) {
-          final level = _userSkills[skill]!;
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(skill, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-                      Text('$level%', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primary)),
-                    ],
-                  ),
-                  Slider(
-                    value: level.toDouble(),
-                    min: 0,
-                    max: 100,
-                    divisions: 20,
-                    activeColor: AppColors.primary,
-                    inactiveColor: AppColors.accentLight,
-                    onChanged: (val) {
-                      setState(() => _userSkills[skill] = val.round());
-                    },
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildStep6Preferences() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Learning Preferences',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'How do you absorb knowledge and master complex concepts best?',
-          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 20),
-        Wrap(
-          spacing: 10,
-          runSpacing: 12,
-          children: _availablePreferences.map((pref) {
-            final isSelected = _selectedPreferences.contains(pref);
-            return FilterChip(
-              label: Text(pref),
-              selected: isSelected,
-              selectedColor: AppColors.accentLight,
-              checkmarkColor: AppColors.primary,
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: isSelected ? AppColors.primary : AppColors.textPrimary,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder, width: isSelected ? 1.5 : 1),
-              ),
-              onSelected: (selected) {
-                setState(() {
-                  if (selected) {
-                    _selectedPreferences.add(pref);
-                  } else {
-                    _selectedPreferences.remove(pref);
-                  }
-                });
-              },
-            );
-          }).toList(),
-        ),
-      ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: options.map((opt) {
+              final isSelected = selectedItems.contains(opt);
+              return FilterChip(
+                label: Text(opt),
+                selected: isSelected,
+                selectedColor: AppColors.primary,
+                backgroundColor: AppColors.surfaceLight,
+                labelStyle: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder),
+                ),
+                onSelected: (selected) {
+                  setState(() {
+                    if (selected) {
+                      selectedItems.add(opt);
+                    } else {
+                      selectedItems.remove(opt);
+                    }
+                  });
+                },
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 }
