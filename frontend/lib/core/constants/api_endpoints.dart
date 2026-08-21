@@ -1,7 +1,7 @@
 class ApiEndpoints {
-  // Base URL (Android Emulator localhost is 10.0.2.2, Web/Desktop is 127.0.0.1)
-  static const String defaultBaseUrl = 'http://10.0.2.2:5000/api';
-  static const String localhostBaseUrl = 'http://localhost:5000/api';
+  // Production Render Backend API URL
+  static const String defaultBaseUrl = 'https://ai-career-guidance-lhoo.onrender.com/api';
+  static const String localhostBaseUrl = 'https://ai-career-guidance-lhoo.onrender.com/api';
 
   // Auth
   static const String register = '/auth/register';

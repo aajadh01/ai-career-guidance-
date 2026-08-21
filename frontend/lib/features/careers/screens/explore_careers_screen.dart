@@ -17,14 +17,14 @@ class ExploreCareersScreen extends ConsumerStatefulWidget {
 class _ExploreCareersScreenState extends ConsumerState<ExploreCareersScreen> {
   final _searchController = TextEditingController();
 
-  final List<String> _categories = [
+  final List<String> _categories = const [
     'All',
+    'Technology',
     'Data & AI',
-    'Software Development',
-    'Design & Product',
-    'Security & Infrastructure',
-    'Business & Finance',
-    'Research & Science',
+    'Design',
+    'Management',
+    'Finance',
+    'Science & Research',
   ];
 
   @override
@@ -35,8 +35,8 @@ class _ExploreCareersScreenState extends ConsumerState<ExploreCareersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final selectedCategory = ref.watch(careersFilterCategoryProvider);
-    final careersAsync = ref.watch(allCareersProvider);
+    final selectedCategory = ref.watch(careerCategoryFilterProvider);
+    final careersAsync = ref.watch(careersProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -65,13 +65,13 @@ class _ExploreCareersScreenState extends ConsumerState<ExploreCareersScreen> {
                         icon: const Icon(Icons.clear, size: 18),
                         onPressed: () {
                           _searchController.clear();
-                          ref.read(careersFilterSearchProvider.notifier).state = '';
+                          ref.read(careerSearchQueryProvider.notifier).state = '';
                         },
                       )
                     : null,
               ),
               onChanged: (val) {
-                ref.read(careersFilterSearchProvider.notifier).state = val.trim();
+                ref.read(careerSearchQueryProvider.notifier).state = val.trim();
               },
             ),
             const SizedBox(height: 14),
@@ -101,7 +101,7 @@ class _ExploreCareersScreenState extends ConsumerState<ExploreCareersScreen> {
                       side: BorderSide(color: isSelected ? AppColors.primary : AppColors.cardBorder),
                     ),
                     onSelected: (_) {
-                      ref.read(careersFilterCategoryProvider.notifier).state = cat;
+                      ref.read(careerCategoryFilterProvider.notifier).state = cat;
                     },
                   );
                 },
@@ -135,7 +135,7 @@ class _ExploreCareersScreenState extends ConsumerState<ExploreCareersScreen> {
                 loading: () => const LoadingIndicator(message: 'Loading career paths...'),
                 error: (err, _) => ErrorStateView(
                   message: 'Error loading careers: $err',
-                  onRetry: () => ref.invalidate(allCareersProvider),
+                  onRetry: () => ref.invalidate(careersProvider),
                 ),
               ),
             ),
