@@ -37,7 +37,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
 
     if (success && mounted) {
-      context.go('/home');
+      context.go('/onboarding');
     } else if (mounted) {
       setState(() {
         _errorMessage = ref.read(authProvider).error ?? 'Invalid email or password';
@@ -60,24 +60,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // App Branding (Screen 1 Reference)
+                  // App Branding (Screen 1 Reference: BHAVISHYA)
                   Container(
-                    width: 68,
-                    height: 68,
+                    width: 70,
+                    height: 70,
                     decoration: BoxDecoration(
                       color: AppColors.accentLight,
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.primary.withValues(alpha: 0.2), width: 1.5),
                     ),
-                    child: const Icon(Icons.psychology_rounded, color: AppColors.primary, size: 38),
+                    child: const Icon(Icons.star_purple500_sharp, color: AppColors.primary, size: 40),
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'AI CAREER GUIDANCE',
+                    'BHAVISHYA',
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: 24,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
+                      letterSpacing: 1.2,
                       color: AppColors.primaryDark,
                     ),
                   ),
@@ -85,12 +85,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const Text(
                     'Discover Today. Build Tomorrow.',
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 32),
 
                   // Welcome Box
                   Container(

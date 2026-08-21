@@ -62,6 +62,24 @@ class _ExploreCareersScreenState extends ConsumerState<ExploreCareersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Quick Tools Bar (Reference Footer Inspiration)
+            SizedBox(
+              height: 72,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  _buildQuickToolItem(Icons.search_rounded, 'Explorer', () {}),
+                  _buildQuickToolItem(Icons.balance_rounded, 'Comparisons', () => context.push('/compare')),
+                  _buildQuickToolItem(Icons.help_outline_rounded, 'Why Career?', () => context.push('/careers/web-dev-001')),
+                  _buildQuickToolItem(Icons.checklist_rounded, 'Required Skills', () => context.push('/careers/web-dev-001')),
+                  _buildQuickToolItem(Icons.school_rounded, 'Education', () => context.push('/careers/web-dev-001')),
+                  _buildQuickToolItem(Icons.bar_chart_rounded, 'Skill Gap', () => context.push('/careers/web-dev-001')),
+                  _buildQuickToolItem(Icons.timeline_rounded, 'Roadmap', () => context.go('/roadmap')),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Search Bar
             TextField(
               controller: _searchController,
@@ -148,6 +166,39 @@ class _ExploreCareersScreenState extends ConsumerState<ExploreCareersScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickToolItem(IconData icon, String label, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          width: 82,
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: AppColors.primary),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
         ),
       ),
     );
