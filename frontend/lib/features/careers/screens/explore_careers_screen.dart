@@ -48,6 +48,14 @@ class _ExploreCareersScreenState extends ConsumerState<ExploreCareersScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
         ),
         centerTitle: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.compare_arrows_rounded, color: AppColors.primary),
+            tooltip: 'Compare Careers',
+            onPressed: () => context.push('/compare'),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),

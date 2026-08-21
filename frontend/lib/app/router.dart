@@ -11,6 +11,7 @@ import '../features/dashboard/screens/main_navigation_shell.dart';
 import '../features/dashboard/screens/home_screen.dart';
 import '../features/careers/screens/explore_careers_screen.dart';
 import '../features/careers/screens/career_detail_screen.dart';
+import '../features/careers/screens/career_comparison_screen.dart';
 import '../features/roadmap/screens/roadmap_screen.dart';
 import '../features/mentor/screens/ai_mentor_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
@@ -135,6 +136,10 @@ final appRouter = GoRouter(
         final id = state.pathParameters['id'] ?? '';
         return CareerDetailScreen(careerId: id);
       },
+    ),
+    GoRoute(
+      path: '/compare',
+      builder: (context, state) => const CareerComparisonScreen(),
     ),
     GoRoute(
       path: '/simulator',
